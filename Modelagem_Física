@@ -1,0 +1,104 @@
+CREATE SCHEMA IF NOT EXISTS public;
+
+-- Sequences
+CREATE SEQUENCE public.comunidade_id_seq AS integer INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1;
+
+CREATE SEQUENCE public.distribuidor_id_seq AS integer INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1;
+
+CREATE SEQUENCE public.item_id_seq AS integer INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1;
+
+CREATE SEQUENCE public.jogador_id_seq AS integer INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1;
+
+CREATE SEQUENCE public.postagem_id_seq AS integer INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1;
+
+CREATE SEQUENCE public.usuario_id_seq AS integer INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1;
+
+-- Tables
+CREATE TABLE public.biblioteca (
+  nick_id integer NOT NULL,
+  jogo_id integer NOT NULL,
+  tempojogo integer,
+  dataaquisicao date NOT NULL,
+  CONSTRAINT biblioteca_pkey PRIMARY KEY (nick_id, jogo_id)
+);
+
+CREATE TABLE public.comunidade (
+  id integer DEFAULT nextval('comunidade_id_seq'::regclass) NOT NULL,
+  nomecomunidade character varying(100) NOT NULL,
+  jogo_id integer,
+  CONSTRAINT comunidade_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE public.distribuidor (
+  id integer DEFAULT nextval('distribuidor_id_seq'::regclass) NOT NULL,
+  nomedistribuidor character varying(100) NOT NULL,
+  datacriacao date NOT NULL,
+  usuario_id integer,
+  CONSTRAINT distribuidor_usuario_id_key UNIQUE (usuario_id),
+  CONSTRAINT distribuidor_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE public.jogador (
+  id integer DEFAULT nextval('jogador_id_seq'::regclass) NOT NULL,
+  nickname character varying(100) NOT NULL,
+  nomejogador character varying(100) NOT NULL,
+  datacriacao date NOT NULL,
+  usuario_id integer,
+  CONSTRAINT jogador_usuario_id_key UNIQUE (usuario_id),
+  CONSTRAINT jogador_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE public.jogo (
+  id integer DEFAULT nextval('item_id_seq'::regclass) NOT NULL,
+  titulo character varying(100) NOT NULL,
+  genero character varying(100) NOT NULL,
+  preco double precision,
+  desconto integer,
+  datalancamento date NOT NULL,
+  distribuidor_id integer,
+  CONSTRAINT item_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE public.postagem (
+  id integer DEFAULT nextval('postagem_id_seq'::regclass) NOT NULL,
+  titulo character varying(100) NOT NULL,
+  datapublicacao date NOT NULL,
+  distribuidor_id integer,
+  comunidade_id integer,
+  nick_id integer,
+  conteudo text NOT NULL,
+  CONSTRAINT postagem_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE public.usuario (
+  id integer DEFAULT nextval('usuario_id_seq'::regclass) NOT NULL,
+  email character varying(254) NOT NULL,
+  senha_hash text NOT NULL,
+  tipo_usuario character varying(20) NOT NULL,
+  ativo boolean DEFAULT true NOT NULL,
+  data_criacao timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT usuario_pkey PRIMARY KEY (id),
+  CONSTRAINT usuario_tipo_usuario_check CHECK (tipo_usuario::text = ANY (ARRAY['jogador'::character varying, 'distribuidor'::character varying, 'superusuario'::character varying]::text[]))
+);
+
+-- Foreign keys
+ALTER TABLE public.biblioteca ADD CONSTRAINT biblioteca_item_id_fkey FOREIGN KEY (jogo_id) REFERENCES jogo(id);
+
+ALTER TABLE public.biblioteca ADD CONSTRAINT biblioteca_nick_id_fkey FOREIGN KEY (nick_id) REFERENCES jogador(id);
+
+ALTER TABLE public.comunidade ADD CONSTRAINT comunidade_jogo_id_fkey FOREIGN KEY (jogo_id) REFERENCES jogo(id);
+
+ALTER TABLE public.distribuidor ADD CONSTRAINT distribuidor_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES usuario(id);
+
+ALTER TABLE public.jogador ADD CONSTRAINT jogador_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES usuario(id);
+
+ALTER TABLE public.jogo ADD CONSTRAINT item_distribuidor_id_fkey FOREIGN KEY (distribuidor_id) REFERENCES distribuidor(id);
+
+ALTER TABLE public.postagem ADD CONSTRAINT postagem_comunidade_id_fkey FOREIGN KEY (comunidade_id) REFERENCES comunidade(id);
+
+ALTER TABLE public.postagem ADD CONSTRAINT postagem_distribuidor_id_fkey FOREIGN KEY (distribuidor_id) REFERENCES distribuidor(id);
+
+ALTER TABLE public.postagem ADD CONSTRAINT postagem_nick_id_fkey FOREIGN KEY (nick_id) REFERENCES jogador(id);
+
+-- Indexes
+CREATE UNIQUE INDEX usuario_email_unique ON public.usuario USING btree (lower((email)::text));
